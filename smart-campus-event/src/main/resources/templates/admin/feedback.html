@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feedback - Smart Campus</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+<div class="overlay-bg"></div>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span class="logo">🎓</span><h2>Smart Campus</h2></div>
+        <div class="sidebar-section">Admin Panel</div>
+        <ul class="sidebar-nav">
+            <li><a href="/admin/dashboard"><span class="icon">📊</span> Dashboard</a></li>
+            <li><a href="/admin/events"><span class="icon">📋</span> Manage Events</a></li>
+            <li><a href="/admin/events/new"><span class="icon">➕</span> Create Event</a></li>
+        </ul>
+        <div class="sidebar-section">Account</div>
+        <ul class="sidebar-nav"><li><a href="/logout"><span class="icon">🚪</span> Logout</a></li></ul>
+    </aside>
+    <main class="main-content">
+        <div class="topbar">
+            <div>
+                <a href="/admin/events" style="color:var(--text-secondary);font-size:14px">← Back to Events</a>
+                <h1>💬 Feedback for "<span th:text="${event.name}">Event</span>"</h1>
+            </div>
+            <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid" style="max-width:500px">
+            <div class="stat-card">
+                <div class="stat-icon">⭐</div>
+                <div class="stat-value" th:text="${avgRating}">0</div>
+                <div class="stat-label">Average Rating</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">💬</div>
+                <div class="stat-value" th:text="${feedbacks.size()}">0</div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2>All Feedback</h2></div>
+            <div class="card-body">
+                <div th:if="${feedbacks.isEmpty()}" class="empty-state">
+                    <div class="icon">📭</div>
+                    <h3>No feedback yet</h3>
+                    <p>No students have submitted feedback for this event.</p>
+                </div>
+                <ul class="feedback-list" th:if="${!feedbacks.isEmpty()}">
+                    <li th:each="fb : ${feedbacks}" class="feedback-item">
+                        <div class="feedback-header">
+                            <div>
+                                <span class="feedback-author" th:text="${fb.user.fullName}">User</span>
+                                <span class="badge badge-primary" style="margin-left:8px" th:text="${fb.user.department}">Dept</span>
+                            </div>
+                            <span class="feedback-stars" th:text="${'⭐'.repeat(fb.rating)}">Stars</span>
+                        </div>
+                        <p class="feedback-comment" th:text="${fb.comment}">Comment</p>
+                        <p class="feedback-date" th:text="${#temporals.format(fb.submittedAt, 'dd MMM yyyy, hh:mm a')}">Date</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

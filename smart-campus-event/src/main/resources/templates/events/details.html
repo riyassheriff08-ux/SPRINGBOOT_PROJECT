@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${event.name} + ' - Smart Campus'">Event Details</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+<div class="overlay-bg"></div>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span class="logo">🎓</span><h2>Smart Campus</h2></div>
+        <div class="sidebar-section">Menu</div>
+        <ul class="sidebar-nav">
+            <li sec:authorize="hasRole('STUDENT')"><a href="/student/dashboard"><span class="icon">📊</span> Dashboard</a></li>
+            <li sec:authorize="hasRole('ADMIN')"><a href="/admin/dashboard"><span class="icon">📊</span> Dashboard</a></li>
+            <li><a href="/events"><span class="icon">📅</span> Browse Events</a></li>
+            <li sec:authorize="hasRole('STUDENT')"><a href="/student/my-events"><span class="icon">🎫</span> My Events</a></li>
+            <li><a href="/events/calendar"><span class="icon">📆</span> Calendar</a></li>
+        </ul>
+        <div class="sidebar-section">Account</div>
+        <ul class="sidebar-nav"><li><a href="/logout"><span class="icon">🚪</span> Logout</a></li></ul>
+    </aside>
+    <main class="main-content">
+        <div class="topbar">
+            <div><a href="/events" style="color:var(--text-secondary);font-size:14px">← Back to Events</a></div>
+            <div class="topbar-actions">
+                <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
+            </div>
+        </div>
+
+        <div th:if="${success}" class="alert alert-success"><span>✅</span> <span th:text="${success}"></span></div>
+        <div th:if="${error}" class="alert alert-error"><span>⚠️</span> <span th:text="${error}"></span></div>
+
+        <!-- Hero Image -->
+        <div class="event-detail-hero" th:style="'background-image:url(' + (${event.imageUrl} != null ? ${event.imageUrl} : 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600') + ')'">
+            <div class="overlay"></div>
+            <div class="content">
+                <span class="badge badge-primary" style="background:rgba(255,255,255,0.2);color:white;margin-bottom:8px;display:inline-block" th:text="${event.category}">Category</span>
+                <h1 th:text="${event.name}">Event Name</h1>
+                <p style="opacity:0.9" th:text="'Organized by ' + ${event.organizer}">Organizer</p>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <!-- Left Column -->
+            <div>
+                <!-- Event Info -->
+                <div class="card" style="margin-bottom:24px">
+                    <div class="card-header"><h2>📋 Event Details</h2></div>
+                    <div class="card-body">
+                        <div class="detail-info-grid">
+                            <div class="detail-info-item">
+                                <span class="icon">📅</span>
+                                <div><div class="label">Date & Time</div><div class="value" th:text="${#temporals.format(event.eventDate, 'dd MMM yyyy, hh:mm a')}">Date</div></div>
+                            </div>
+                            <div class="detail-info-item">
+                                <span class="icon">📍</span>
+                                <div><div class="label">Venue</div><div class="value" th:text="${event.venue}">Venue</div></div>
+                            </div>
+                            <div class="detail-info-item">
+                                <span class="icon">👥</span>
+                                <div><div class="label">Capacity</div><div class="value" th:text="${event.registeredCount + ' / ' + event.maxSeats}">0/100</div></div>
+                            </div>
+                            <div class="detail-info-item">
+                                <span class="icon">⭐</span>
+                                <div><div class="label">Rating</div><div class="value" th:text="${avgRating} + ' / 5.0'">0/5</div></div>
+                            </div>
+                            <div class="detail-info-item">
+                                <span class="icon">🏢</span>
+                                <div><div class="label">Department</div><div class="value" th:text="${event.department != null ? event.department : 'General'}">Dept</div></div>
+                            </div>
+                            <div class="detail-info-item">
+                                <span class="icon">💵</span>
+                                <div><div class="label">Type</div><div class="value">
+                                    <span th:if="${event.paid == true}" th:text="'Paid (₹' + ${event.price} + ')'" class="badge badge-warning">Paid</span>
+                                    <span th:if="${event.paid != true}" class="badge badge-success">Free</span>
+                                </div></div>
+                            </div>
+                        </div>
+
+                        <!-- Google Maps Link -->
+                        <div th:if="${event.googleMapsUrl != null && !event.googleMapsUrl.isBlank()}" style="margin-top:20px;padding:12px;background:var(--bg-primary);border-radius:8px">
+                            <span class="icon">🗺️</span> <a th:href="${event.googleMapsUrl}" target="_blank" style="color:var(--primary);font-weight:600">View on Google Maps</a>
+                        </div>
+
+                        <!-- Seat Progress -->
+                        <div class="seat-progress">
+                            <div style="display:flex;justify-content:space-between;align-items:center">
+                                <span style="font-weight:600;font-size:14px">Seat Availability</span>
+                                <span th:class="'badge ' + (${event.seatStatus} == 'Full' ? 'badge-danger' : (${event.seatStatus} == 'Almost Full' ? 'badge-warning' : 'badge-success'))" th:text="${event.seatStatus}">Status</span>
+                            </div>
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill" th:style="'width:' + ${(event.registeredCount * 100 / event.maxSeats)} + '%; background:' + (${event.seatStatus} == 'Full' ? '#ef4444' : (${event.seatStatus} == 'Almost Full' ? '#f59e0b' : '#10b981'))"></div>
+                            </div>
+                            <p style="font-size:13px;color:var(--text-secondary);margin-top:6px" th:text="${event.availableSeats} + ' seats remaining out of ' + ${event.maxSeats}">Seats info</p>
+                        </div>
+
+                        <h3 style="margin-bottom:12px">About This Event</h3>
+                        <p style="color:var(--text-secondary);line-height:1.8" th:text="${event.description}">Description</p>
+                    </div>
+                </div>
+
+                <!-- Feedback Section -->
+                <div class="card" style="margin-bottom:24px">
+                    <div class="card-header"><h2>💬 Feedback & Reviews</h2><span class="badge badge-primary" th:text="${feedbacks.size()} + ' reviews'">0</span></div>
+                    <div class="card-body">
+                        <!-- Submit Feedback Form (only for registered students) -->
+                        <div sec:authorize="hasRole('STUDENT')" th:if="${isRegistered && !hasFeedback}" style="margin-bottom:24px;padding:20px;background:var(--bg-primary);border-radius:12px">
+                            <h4 style="margin-bottom:12px">Share Your Experience</h4>
+                            <form th:action="@{/student/feedback}" method="post">
+                                <input type="hidden" name="eventId" th:value="${event.id}">
+                                <div class="form-group">
+                                    <label>Rating</label>
+                                    <div class="star-rating">
+                                        <input type="radio" name="rating" value="5" id="star5"><label for="star5">⭐</label>
+                                        <input type="radio" name="rating" value="4" id="star4"><label for="star4">⭐</label>
+                                        <input type="radio" name="rating" value="3" id="star3" checked><label for="star3">⭐</label>
+                                        <input type="radio" name="rating" value="2" id="star2"><label for="star2">⭐</label>
+                                        <input type="radio" name="rating" value="1" id="star1"><label for="star1">⭐</label>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <textarea name="comment" class="form-control" placeholder="Write your feedback..." rows="3"></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm">Submit Feedback</button>
+                            </form>
+                        </div>
+
+                        <!-- Feedback List -->
+                        <div th:if="${feedbacks.isEmpty()}" style="text-align:center;padding:24px;color:var(--text-secondary)">
+                            <p>No feedback yet. Be the first to share your experience!</p>
+                        </div>
+                        <ul class="feedback-list" th:if="${!feedbacks.isEmpty()}">
+                            <li th:each="fb : ${feedbacks}" class="feedback-item">
+                                <div class="feedback-header">
+                                    <span class="feedback-author" th:text="${fb.user.fullName}">User</span>
+                                    <span class="feedback-stars" th:text="${'⭐'.repeat(fb.rating)}">Stars</span>
+                                </div>
+                                <p class="feedback-comment" th:text="${fb.comment}">Comment</p>
+                                <p class="feedback-date" th:text="${#temporals.format(fb.submittedAt, 'dd MMM yyyy')}">Date</p>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div>
+                <!-- QR Code Section -->
+                <div class="card" th:if="${isRegistered && qrCode != null}" style="margin-bottom:24px;text-align:center">
+                    <div class="card-header"><h2>🎟️ Your Entry Ticket</h2></div>
+                    <div class="card-body">
+                        <img th:src="${qrCode}" alt="QR Code" style="width:200px;height:200px;border-radius:12px;margin-bottom:12px">
+                        <p style="font-size:13px;color:var(--text-secondary)">Show this QR code at the venue entrance.</p>
+                        
+                        <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px">
+                            <a th:href="@{/certificate/download/{id}(id=${event.id})}" class="btn btn-outline btn-full">🧾 Download Ticket / Receipt</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Register/Cancel Button -->
+                <div class="card" style="margin-bottom:24px" sec:authorize="hasRole('STUDENT')">
+                    <div class="card-body" style="text-align:center">
+                        <div th:if="${!isRegistered}">
+                            <form th:if="${event.seatStatus != 'Full'}" th:action="@{/events/{id}/register(id=${event.id})}" method="post">
+                                <button type="submit" class="btn btn-success btn-full" style="font-size:16px;padding:16px" th:text="${event.paid == true ? '💳 Pay & Register (₹' + event.price + ')' : '🎫 Register Now'}">🎫 Register Now</button>
+                            </form>
+                            <p th:if="${event.seatStatus == 'Full'}" style="color:var(--danger);font-weight:600;padding:16px">❌ This event is full</p>
+                        </div>
+                        <div th:if="${isRegistered}">
+                            <p style="color:var(--secondary);font-weight:600;margin-bottom:12px">✅ You are registered!</p>
+                            <form th:action="@{/events/{id}/cancel(id=${event.id})}" method="post">
+                                <button type="submit" class="btn btn-danger btn-full btn-sm" onclick="return confirmCancel()">Cancel Registration</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recommended Events -->
+                <div class="card" th:if="${!recommended.isEmpty()}">
+                    <div class="card-header"><h2>💡 Similar Events</h2></div>
+                    <div class="card-body">
+                        <div th:each="rec : ${recommended}" style="padding:12px 0;border-bottom:1px solid var(--border)">
+                            <a th:href="@{/events/{id}(id=${rec.id})}" style="font-weight:600" th:text="${rec.name}">Event</a>
+                            <p style="font-size:13px;color:var(--text-secondary);margin-top:4px" th:text="${#temporals.format(rec.eventDate, 'dd MMM yyyy')}">Date</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

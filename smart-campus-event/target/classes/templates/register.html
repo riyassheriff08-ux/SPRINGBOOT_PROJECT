@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Smart Campus Events</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-logo">📝</div>
+        <h1>Create Account</h1>
+        <p class="subtitle">Join Smart Campus Events today</p>
+
+        <div th:if="${error}" class="alert alert-error">
+            <span>⚠️</span> <span th:text="${error}">Error</span>
+        </div>
+
+        <form th:action="@{/register}" th:object="${user}" method="post">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" th:field="*{fullName}" class="form-control" placeholder="Your full name" required>
+                <small th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" style="color:var(--danger);font-size:12px"></small>
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" th:field="*{email}" class="form-control" placeholder="your@email.com" required>
+                <small th:if="${#fields.hasErrors('email')}" th:errors="*{email}" style="color:var(--danger);font-size:12px"></small>
+            </div>
+            <div class="form-group">
+                <label>Department</label>
+                <select th:field="*{department}" class="form-control" required>
+                    <option value="">Select Department</option>
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Mechanical">Mechanical</option>
+                    <option value="Civil">Civil</option>
+                    <option value="Business">Business</option>
+                    <option value="Arts">Arts</option>
+                    <option value="Science">Science</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" th:field="*{password}" class="form-control" id="passwordInput" placeholder="Minimum 8 characters" required>
+                
+                <div class="pwd-strength-container" id="pwdStrengthContainer" style="display:none;">
+                    <div class="pwd-strength-bar"><div class="pwd-strength-fill" id="pwdMeter"></div></div>
+                    <div class="pwd-strength-text" id="pwdText">Strength: <span id="pwdLabel"></span></div>
+                </div>
+                
+                <div class="pwd-rules">
+                    <div class="pwd-rule" id="rule-length"><i>✓</i> Minimum 8 characters</div>
+                    <div class="pwd-rule" id="rule-upper"><i>✓</i> 1 uppercase letter</div>
+                    <div class="pwd-rule" id="rule-lower"><i>✓</i> 1 lowercase letter</div>
+                    <div class="pwd-rule" id="rule-number"><i>✓</i> 1 number</div>
+                    <div class="pwd-rule" id="rule-special"><i>✓</i> 1 special character</div>
+                </div>
+
+                <small th:if="${#fields.hasErrors('password')}" th:errors="*{password}" style="color:var(--danger);font-size:12px;display:block;margin-top:8px;"></small>
+            </div>
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <input type="password" th:field="*{confirmPassword}" class="form-control" placeholder="Confirm your password" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full" style="margin-top:8px">
+                ✨ Create Account
+            </button>
+        </form>
+
+        <p style="text-align:center; margin-top:24px; font-size:14px; color:var(--text-secondary)">
+            Already have an account?
+            <a th:href="@{/login}" style="font-weight:600">Sign in</a>
+        </p>
+    </div>
+</div>
+<script th:src="@{/js/app.js}"></script>
+<script>
+    const pwdInput = document.getElementById('passwordInput');
+    const pwdContainer = document.getElementById('pwdStrengthContainer');
+    const pwdMeter = document.getElementById('pwdMeter');
+    const pwdLabel = document.getElementById('pwdLabel');
+    
+    const rLen = document.getElementById('rule-length');
+    const rUp = document.getElementById('rule-upper');
+    const rLow = document.getElementById('rule-lower');
+    const rNum = document.getElementById('rule-number');
+    const rSpec = document.getElementById('rule-special');
+
+    if(pwdInput) {
+        pwdInput.addEventListener('input', function() {
+            const val = this.value;
+            if(val.length > 0) pwdContainer.style.display = 'block';
+            else pwdContainer.style.display = 'none';
+
+            let strength = 0;
+
+            // Rules
+            const hasLen = val.length >= 8;
+            const hasUp = /[A-Z]/.test(val);
+            const hasLow = /[a-z]/.test(val);
+            const hasNum = /[0-9]/.test(val);
+            const hasSpec = /[^a-zA-Z0-9]/.test(val);
+
+            rLen.classList.toggle('valid', hasLen);
+            rUp.classList.toggle('valid', hasUp);
+            rLow.classList.toggle('valid', hasLow);
+            rNum.classList.toggle('valid', hasNum);
+            rSpec.classList.toggle('valid', hasSpec);
+
+            if(hasLen) strength++;
+            if(hasUp) strength++;
+            if(hasLow) strength++;
+            if(hasNum) strength++;
+            if(hasSpec) strength++;
+
+            pwdMeter.className = 'pwd-strength-fill';
+            
+            if (val.length === 0) {
+                pwdLabel.textContent = '';
+            } else if (strength <= 2) {
+                pwdMeter.classList.add('weak');
+                pwdLabel.textContent = 'Weak';
+                pwdLabel.className = 'pwd-text-weak';
+            } else if (strength <= 4) {
+                pwdMeter.classList.add('medium');
+                pwdLabel.textContent = 'Medium';
+                pwdLabel.className = 'pwd-text-medium';
+            } else {
+                pwdMeter.classList.add('strong');
+                pwdLabel.textContent = 'Strong';
+                pwdLabel.className = 'pwd-text-strong';
+            }
+        });
+    }
+</script>
+</body>
+</html>

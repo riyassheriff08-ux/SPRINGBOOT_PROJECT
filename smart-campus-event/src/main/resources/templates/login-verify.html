@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Two-Factor Authentication - Smart Campus Events</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-logo">📱</div>
+        <h1>Two-Factor Auth</h1>
+        <p class="subtitle">Enter the 6-digit OTP sent to <strong th:text="${email}">your@email.com</strong> to securely login.</p>
+
+        <div th:if="${info}" class="alert alert-info">
+            <span>📧</span> <span th:text="${info}">Info</span>
+        </div>
+        <div th:if="${success}" class="alert alert-success">
+            <span>✅</span> <span th:text="${success}">Success</span>
+        </div>
+        <div th:if="${error}" class="alert alert-error">
+            <span>⚠️</span> <span th:text="${error}">Error</span>
+        </div>
+
+        <form th:action="@{/login-verify}" method="post" id="otpForm">
+            <input type="hidden" name="email" th:value="${email}">
+            <input type="hidden" name="otp" id="otpHidden" value="">
+
+            <div class="otp-input-group">
+                <input type="text" class="otp-box" maxlength="1" data-index="0" inputmode="numeric" pattern="[0-9]" autocomplete="off" autofocus>
+                <input type="text" class="otp-box" maxlength="1" data-index="1" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                <input type="text" class="otp-box" maxlength="1" data-index="2" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                <input type="text" class="otp-box" maxlength="1" data-index="3" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                <input type="text" class="otp-box" maxlength="1" data-index="4" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+                <input type="text" class="otp-box" maxlength="1" data-index="5" inputmode="numeric" pattern="[0-9]" autocomplete="off">
+            </div>
+
+            <div class="otp-timer" id="otpTimer">
+                <span class="timer-icon">⏱️</span>
+                <span>OTP expires in </span>
+                <span class="timer-value" id="timerValue">05:00</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full" id="verifyBtn" style="margin-top:16px">
+                ✅ Secure Login
+            </button>
+        </form>
+
+        <div class="otp-resend-section">
+            <p class="resend-text">Didn't receive the code?</p>
+            <form th:action="@{/login-resend}" method="post" style="display:inline">
+                <input type="hidden" name="email" th:value="${email}">
+                <button type="submit" class="btn btn-outline btn-sm">
+                    🔄 Resend OTP
+                </button>
+            </form>
+        </div>
+
+        <p style="text-align:center; margin-top:24px; font-size:14px; color:var(--text-secondary)">
+            <a th:href="@{/login}" style="font-weight:600">← Back to Login</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    const otpBoxes = document.querySelectorAll('.otp-box');
+    const otpHidden = document.getElementById('otpHidden');
+    const otpForm = document.getElementById('otpForm');
+
+    function updateHiddenOtp() {
+        let otp = '';
+        otpBoxes.forEach(box => otp += box.value);
+        otpHidden.value = otp;
+    }
+
+    otpBoxes.forEach((box, index) => {
+        box.addEventListener('input', (e) => {
+            const value = e.target.value.replace(/[^0-9]/g, '');
+            e.target.value = value;
+            if (value && index < otpBoxes.length - 1) {
+                otpBoxes[index + 1].focus();
+            }
+            updateHiddenOtp();
+        });
+
+        box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !box.value && index > 0) {
+                otpBoxes[index - 1].focus();
+                otpBoxes[index - 1].value = '';
+                updateHiddenOtp();
+            }
+        });
+
+        box.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '');
+            for (let i = 0; i < Math.min(paste.length, otpBoxes.length); i++) {
+                otpBoxes[i].value = paste[i];
+            }
+            if (paste.length >= otpBoxes.length) {
+                otpBoxes[otpBoxes.length - 1].focus();
+            } else if (paste.length > 0) {
+                otpBoxes[Math.min(paste.length, otpBoxes.length - 1)].focus();
+            }
+            updateHiddenOtp();
+        });
+
+        box.addEventListener('focus', () => box.select());
+    });
+
+    otpForm.addEventListener('submit', (e) => {
+        updateHiddenOtp();
+        if (otpHidden.value.length !== 6) {
+            e.preventDefault();
+            alert('Please enter the complete 6-digit OTP.');
+        }
+    });
+
+    let timeLeft = 300;
+    const timerValue = document.getElementById('timerValue');
+    const timerDiv = document.getElementById('otpTimer');
+
+    function updateTimer() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        timerValue.textContent = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+
+        if (timeLeft <= 60) timerDiv.classList.add('timer-warning');
+
+        if (timeLeft <= 0) {
+            timerDiv.classList.add('timer-expired');
+            timerDiv.innerHTML = '<span class="timer-icon">⚠️</span> <span>OTP has expired. Please resend.</span>';
+            document.getElementById('verifyBtn').disabled = true;
+            document.getElementById('verifyBtn').style.opacity = '0.5';
+            return;
+        }
+
+        timeLeft--;
+        setTimeout(updateTimer, 1000);
+    }
+
+    updateTimer();
+</script>
+</body>
+</html>

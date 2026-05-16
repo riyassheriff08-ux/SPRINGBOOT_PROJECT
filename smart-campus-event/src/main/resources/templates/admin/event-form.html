@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${event.id != null ? 'Edit Event' : 'Create Event'} + ' - Smart Campus'">Event Form</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+<div class="overlay-bg"></div>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span class="logo">🎓</span><h2>Smart Campus</h2></div>
+        <div class="sidebar-section">Admin Panel</div>
+        <ul class="sidebar-nav">
+            <li><a href="/admin/dashboard"><span class="icon">📊</span> Dashboard</a></li>
+            <li><a href="/admin/events"><span class="icon">📋</span> Manage Events</a></li>
+            <li><a href="/admin/events/new" class="active"><span class="icon">➕</span> Create Event</a></li>
+            <li><a href="/events"><span class="icon">📅</span> Browse Events</a></li>
+        </ul>
+        <div class="sidebar-section">Account</div>
+        <ul class="sidebar-nav"><li><a href="/logout"><span class="icon">🚪</span> Logout</a></li></ul>
+    </aside>
+    <main class="main-content">
+        <div class="topbar">
+            <div>
+                <a href="/admin/events" style="color:var(--text-secondary);font-size:14px">← Back to Events</a>
+                <h1 th:text="${event.id != null ? '✏️ Edit Event' : '➕ Create New Event'}">Form</h1>
+            </div>
+            <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">🌙 Dark</button>
+        </div>
+
+        <div class="card" style="max-width:800px">
+            <div class="card-body">
+                <form th:action="@{/admin/events/save}" th:object="${event}" method="post">
+                    <input type="hidden" th:field="*{id}">
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+                        <div class="form-group">
+                            <label>Event Name *</label>
+                            <input type="text" th:field="*{name}" class="form-control" placeholder="Enter event name" required>
+                            <small th:if="${#fields.hasErrors('name')}" th:errors="*{name}" style="color:var(--danger);font-size:12px"></small>
+                        </div>
+                        <div class="form-group">
+                            <label>Category *</label>
+                            <select th:field="*{category}" class="form-control" required>
+                                <option value="">Select Category</option>
+                                <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}">Category</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <textarea th:field="*{description}" class="form-control" placeholder="Describe the event..." rows="4" required></textarea>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+                        <div class="form-group">
+                            <label>Venue *</label>
+                            <input type="text" th:field="*{venue}" class="form-control" placeholder="Event location" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Organizer</label>
+                            <input type="text" th:field="*{organizer}" class="form-control" placeholder="Organizing department/club">
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+                        <div class="form-group">
+                            <label>Event Date & Time *</label>
+                            <input type="datetime-local" th:field="*{eventDate}" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>End Date & Time</label>
+                            <input type="datetime-local" th:field="*{endDate}" class="form-control">
+                        </div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+                        <div class="form-group">
+                            <label>Max Seats *</label>
+                            <input type="number" th:field="*{maxSeats}" class="form-control" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Image URL</label>
+                            <input type="url" th:field="*{imageUrl}" class="form-control" placeholder="https://...">
+                        </div>
+                    </div>
+
+                    <div style="display:flex;gap:12px;margin-top:24px">
+                        <button type="submit" class="btn btn-primary" th:text="${event.id != null ? '💾 Update Event' : '✨ Create Event'}">Save</button>
+                        <a href="/admin/events" class="btn btn-outline">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
